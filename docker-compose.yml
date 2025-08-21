@@ -1,0 +1,34 @@
+version: '3.8'
+
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./app:/code/app
+      - ./logs:/code/logs
+    environment:
+      - ENVIRONMENT=development
+      - LOG_LEVEL=INFO
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  tests:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    command: gauge run /code/tests/specs
+    volumes:
+      - ./tests:/code/tests
+      - ./reports:/code/reports
+    environment:
+      - API_URL=http://api:8000
+      - GAUGE_HTML_REPORT_THEME=dark
+    depends_on:
+      api:
+        condition: service_healthy
